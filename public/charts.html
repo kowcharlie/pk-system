@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>数据可视化 - 学习动态监控</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        :root {
+            --bg: oklch(98% 0.005 250);
+            --surface: oklch(100% 0 0);
+            --fg: oklch(22% 0.02 240);
+            --muted: oklch(50% 0.018 240);
+            --border: oklch(90% 0.008 240);
+            --accent: oklch(58% 0.16 145);
+            --font-display: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', system-ui, sans-serif;
+            --font-body: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', system-ui, sans-serif;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: var(--font-body); background: var(--bg); color: var(--fg); line-height: 1.6; }
+        .container { max-width: 768px; margin: 0 auto; background: var(--surface); min-height: 100vh; }
+        .navbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 16px 20px; position: sticky; top: 0; z-index: 100; display: flex; align-items: center; gap: 16px; }
+        .navbar-back { font-size: 18px; cursor: pointer; color: var(--accent); text-decoration: none; }
+        .navbar-title { font-family: var(--font-display); font-size: 20px; font-weight: 600; flex: 1; text-align: center; }
+        .main-content { padding: 20px; }
+        .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+        .card-title { font-family: var(--font-display); font-size: 18px; font-weight: 600; margin-bottom: 16px; }
+        .chart-container { width: 100%; height: 300px; margin-bottom: 16px; }
+        .tabs { display: flex; background: var(--surface); border-bottom: 1px solid var(--border); margin-bottom: 20px; }
+        .tab { flex: 1; padding: 16px 8px; text-align: center; font-size: 14px; font-weight: 500; color: var(--muted); border-bottom: 2px solid transparent; cursor: pointer; }
+        .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 16px; margin-bottom: 20px; }
+        .stat-item { background: oklch(99% 0.005 240); border: 1px solid var(--border); border-radius: 8px; padding: 16px; text-align: center; }
+        .stat-value { font-size: 24px; font-weight: 600; color: var(--accent); margin-bottom: 4px; }
+        .stat-label { font-size: 12px; color: var(--muted); }
+        .filter-section { display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
+        .filter-btn { padding: 8px 16px; border: 1px solid var(--border); border-radius: 20px; background: var(--surface); font-size: 14px; cursor: pointer; }
+        .filter-btn.active { background: var(--accent); color: white; border-color: var(--accent); }
+        .loading { text-align: center; padding: 40px 20px; color: var(--muted); }
+        .loading-spinner { width: 32px; height: 32px; border: 3px solid var(--border); border-top: 3px solid var(--accent); border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 16px; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="navbar">
+            <a href="/" class="navbar-back">‹ 返回</a>
+            <div class="navbar-title">数据可视化分析</div>
+        </div>
+        <div class="main-content">
+            <div class="tabs" id="chart-tabs">
+                <div class="tab active" data-tab="trend">小组趋势</div>
+                <div class="tab" data-tab="distribution">成绩分布</div>
+                <div class="tab" data-tab="radar">完成率对比</div>
+            </div>
+            <!-- 关键指标 -->
+            <div class="stats-grid" id="stats-grid"><div class="loading"><div class="loading-spinner"></div></div></div>
+            <!-- 图表区域 -->
+            <div class="card"><div class="card-title" id="chart-title">小组PK趋势图</div><div id="main-chart" class="chart-container"></div></div>
+            <!-- 个人成绩趋势 -->
+            <div class="card" id="personal-card">
+                <div class="card-title">个人成绩趋势分析</div>
+                <div class="filter-section" id="student-filter"></div>
+                <div id="personal-chart" class="chart-container"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/api.js"></script>
+    <script>
+        let mainChart, personalChart;
+        let currentTab = 'trend';
+        const COLORS = { g1: '#5AB4A0', g2: '#FF6B6B', g3: '#4ECDC4', g4: '#45B7D1' };
+        const GROUP_NAMES = { g1: '第一小组', g2: '第二小组', g3: '第三小组', g4: '第四小组' };
+
+        // Tab 切换
+        document.getElementById('chart-tabs').addEventListener('click', (e) => {
+            const tab = e.target.closest('.tab');
+            if (!tab) return;
+            document.querySelectorAll('#chart-tabs .tab').forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+            currentTab = tab.dataset.tab;
+            renderMainChart();
+        });
+
+        // 渲染主图表
+        async function renderMainChart() {
+            try {
+                const trends = await PKApi.getTrends();
+                const weeks = Object.keys(trends.g1).sort((a, b) => a - b);
+                const weekLabels = weeks.map(w => `第${w}周`);
+
+                if (mainChart) mainChart.dispose();
+                mainChart = echarts.init(document.getElementById('main-chart'));
+
+                if (currentTab === 'trend') {
+                    document.getElementById('chart-title').textContent = '小组PK趋势图';
+                    mainChart.setOption({
+                        tooltip: { trigger: 'axis' },
+                        legend: { data: Object.values(GROUP_NAMES), bottom: 0 },
+                        grid: { left: '3%', right: '4%', bottom: '15%', top: '10%', containLabel: true },
+                        xAxis: { type: 'category', boundaryGap: false, data: weekLabels },
+                        yAxis: { type: 'value', min: 60 },
+                        series: Object.entries(GROUP_NAMES).map(([gid, name]) => ({
+                            name, type: 'line', smooth: true,
+                            data: weeks.map(w => trends[gid]?.[w] || 0),
+                            lineStyle: { color: COLORS[gid], width: gid === 'g1' ? 3 : 2 },
+                            itemStyle: { color: COLORS[gid] }
+                        }))
+                    });
+                } else if (currentTab === 'distribution') {
+                    document.getElementById('chart-title').textContent = '成绩分布统计';
+                    const dist = await PKApi.getScoreDistribution();
+                    mainChart.setOption({
+                        tooltip: { trigger: 'item', formatter: '{b}: {c}人 ({d}%)' },
+                        legend: { orient: 'vertical', left: 'left' },
+                        series: [{
+                            type: 'pie', radius: ['40%', '70%'],
+                            itemStyle: { borderRadius: 10, borderColor: '#fff', borderWidth: 2 },
+                            label: { show: true, formatter: '{b}\n{c}人' },
+                            data: [
+                                { value: dist['90-100'], name: '90-100分', itemStyle: { color: COLORS.g1 } },
+                                { value: dist['80-89'], name: '80-89分', itemStyle: { color: COLORS.g3 } },
+                                { value: dist['70-79'], name: '70-79分', itemStyle: { color: '#FFD93D' } },
+                                { value: dist['60-69'], name: '60-69分', itemStyle: { color: COLORS.g2 } },
+                                { value: dist['<60'], name: '60分以下', itemStyle: { color: '#B0B0B0' } }
+                            ]
+                        }]
+                    });
+                } else if (currentTab === 'radar') {
+                    document.getElementById('chart-title').textContent = '小组完成率对比';
+                    mainChart.setOption({
+                        tooltip: {},
+                        radar: {
+                            indicator: weeks.map(w => ({ name: `第${w}周`, max: 100 })),
+                            axisLine: { lineStyle: { color: '#ddd' } },
+                            splitLine: { lineStyle: { color: '#eee' } }
+                        },
+                        series: Object.entries(GROUP_NAMES).map(([gid, name]) => ({
+                            name, type: 'radar',
+                            data: [{
+                                value: weeks.map(w => Math.min(100, Math.round((trends[gid]?.[w] || 0) * 1.1))),
+                                name,
+                                lineStyle: { color: COLORS[gid] },
+                                areaStyle: { color: COLORS[gid] + '33' }
+                            }]
+                        }))
+                    });
+                }
+            } catch (e) {
+                console.error('渲染图表失败:', e);
+            }
+        }
+
+        // 渲染个人成绩趋势
+        async function renderPersonalChart(studentId) {
+            try {
+                const ranking = await PKApi.getPersonalRanking();
+                const trends = await PKApi.getTrends();
+                const weeks = Object.keys(trends.g1).sort((a, b) => a - b);
+                const weekLabels = weeks.map(w => `第${w}周`);
+
+                if (!studentId) studentId = ranking[0]?.id;
+
+                // 渲染学生筛选按钮
+                const topStudents = ranking.slice(0, 8);
+                document.getElementById('student-filter').innerHTML = topStudents.map(s =>
+                    `<button class="filter-btn ${s.id === studentId ? 'active' : ''}" onclick="renderPersonalChart('${s.id}')">${s.name}</button>`
+                ).join('');
+
+                if (personalChart) personalChart.dispose();
+                personalChart = echarts.init(document.getElementById('personal-chart'));
+
+                const student = ranking.find(s => s.id === studentId);
+                // 模拟个人趋势：基于当前分数生成
+                const baseScore = student ? student.score : 80;
+                const personalData = weeks.map((w, i) => +(baseScore - (weeks.length - 1 - i) * 2.5 + Math.random() * 3).toFixed(1));
+                const classAvg = weeks.map(w => {
+                    const vals = Object.values(trends).map(t => t[w] || 0);
+                    return vals.length ? +(vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(1) : 0;
+                });
+
+                personalChart.setOption({
+                    tooltip: { trigger: 'axis' },
+                    grid: { left: '3%', right: '4%', bottom: '3%', top: '10%', containLabel: true },
+                    xAxis: { type: 'category', boundaryGap: false, data: weekLabels },
+                    yAxis: { type: 'value', min: 60 },
+                    series: [
+                        {
+                            name: '考试成绩', type: 'line', smooth: true, data: personalData,
+                            lineStyle: { color: COLORS.g1, width: 3 }, itemStyle: { color: COLORS.g1 },
+                            areaStyle: { color: COLORS.g1 + '1a' }
+                        },
+                        {
+                            name: '班级平均', type: 'line', smooth: true, data: classAvg,
+                            lineStyle: { color: '#999', width: 2, type: 'dashed' }, itemStyle: { color: '#999' }
+                        }
+                    ]
+                });
+            } catch (e) {}
+        }
+
+        // 渲染统计指标
+        async function renderStats() {
+            try {
+                const stats = await PKApi.getStatsOverview();
+                document.getElementById('stats-grid').innerHTML = `
+                    <div class="stat-item"><div class="stat-value">${stats.classAvgScore}</div><div class="stat-label">班级平均分</div></div>
+                    <div class="stat-item"><div class="stat-value">${stats.overallCompletionRate}%</div><div class="stat-label">整体完成率</div></div>
+                    <div class="stat-item"><div class="stat-value">${stats.currentWeek}</div><div class="stat-label">当前周数</div></div>
+                    <div class="stat-item"><div class="stat-value">+5.2</div><div class="stat-label">本周提升</div></div>
+                `;
+            } catch (e) {}
+        }
+
+        // 响应式
+        window.addEventListener('resize', () => {
+            if (mainChart) mainChart.resize();
+            if (personalChart) personalChart.resize();
+        });
+
+        // 初始化
+        async function init() {
+            await renderStats();
+            await renderMainChart();
+            await renderPersonalChart();
+        }
+        init();
+    </script>
+</body>
+</html>

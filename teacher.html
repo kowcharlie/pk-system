@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>教师管理后台 - 学习动态监控</title>
+    <style>
+        :root {
+            --bg: oklch(98% 0.005 250);
+            --surface: oklch(100% 0 0);
+            --fg: oklch(22% 0.02 240);
+            --muted: oklch(50% 0.018 240);
+            --border: oklch(90% 0.008 240);
+            --accent: oklch(58% 0.16 145);
+            --warning: oklch(65% 0.2 60);
+            --success: oklch(60% 0.18 140);
+
+            --font-display: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', system-ui, sans-serif;
+            --font-body: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', system-ui, sans-serif;
+            --font-mono: 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: var(--font-body);
+            background: var(--bg);
+            color: var(--fg);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 768px;
+            margin: 0 auto;
+            background: var(--surface);
+            min-height: 100vh;
+            position: relative;
+        }
+
+        /* 导航栏 */
+        .navbar {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 16px 20px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .navbar-title {
+            font-family: var(--font-display);
+            font-size: 20px;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        .navbar-subtitle {
+            font-size: 14px;
+            color: var(--muted);
+            text-align: center;
+            margin-top: 4px;
+        }
+
+        /* 统计卡片 */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 16px;
+            padding: 20px;
+        }
+
+        .stat-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-family: var(--font-mono);
+            font-size: 28px;
+            font-weight: 600;
+            color: var(--accent);
+            margin-bottom: 8px;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            color: var(--muted);
+        }
+
+        /* 主要内容区域 */
+        .main-content {
+            padding: 20px;
+        }
+
+        /* 卡片样式 */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px;
+        }
+
+        .card-title {
+            font-family: var(--font-display);
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* 标签页 */
+        .tabs {
+            display: flex;
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 20px;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 16px 8px;
+            text-align: center;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--muted);
+            border-bottom: 2px solid transparent;
+            cursor: pointer;
+        }
+
+        .tab.active {
+            color: var(--accent);
+            border-bottom-color: var(--accent);
+        }
+
+        /* 小组管理 */
+        .group-list {
+            display: grid;
+            gap: 12px;
+        }
+
+        .group-item {
+            background: oklch(99% 0.005 240);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 16px;
+        }
+
+        .group-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .group-name {
+            font-weight: 600;
+            font-size: 16px;
+        }
+
+        .group-rank {
+            background: var(--accent);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .group-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-bottom: 12px;
+        }
+
+        .group-stat {
+            text-align: center;
+        }
+
+        .group-stat-value {
+            font-family: var(--font-mono);
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--accent);
+        }
+
+        .group-stat-label {
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 2px;
+        }
+
+        .group-members {
+            border-top: 1px solid var(--border);
+            padding-top: 12px;
+        }
+
+        .members-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .member-tag {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            padding: 4px 8px;
+            border-radius: 16px;
+            font-size: 12px;
+        }
+
+        /* 学生记录审核 */
+        .record-list {
+            display: grid;
+            gap: 12px;
+        }
+
+        .record-item {
+            background: oklch(99% 0.005 240);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 16px;
+        }
+
+        .record-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .student-name {
+            font-weight: 600;
+        }
+
+        .record-status {
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .status-pending {
+            background: var(--warning);
+            color: white;
+        }
+
+        .status-approved {
+            background: var(--success);
+            color: white;
+        }
+
+        .record-content {
+            margin-bottom: 12px;
+            color: var(--muted);
+        }
+
+        .record-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .action-btn {
+            padding: 6px 12px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: var(--surface);
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .action-btn.approve {
+            background: var(--success);
+            color: white;
+            border-color: var(--success);
+        }
+
+        .action-btn.reject {
+            background: var(--warning);
+            color: white;
+            border-color: var(--warning);
+        }
+
+        /* 数据导出 */
+        .export-section {
+            text-align: center;
+            padding: 20px;
+        }
+
+        .export-btn {
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 12px 24px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        /* 底部导航 */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100%;
+            max-width: 768px;
+            background: var(--surface);
+            border-top: 1px solid var(--border);
+            display: flex;
+            z-index: 100;
+        }
+
+        .nav-item {
+            flex: 1;
+            padding: 12px 8px 16px;
+            text-align: center;
+            cursor: pointer;
+        }
+
+        .nav-item.active {
+            color: var(--accent);
+        }
+
+        .nav-icon {
+            font-size: 20px;
+            margin-bottom: 4px;
+        }
+
+        .nav-label {
+            font-size: 12px;
+        }
+
+        /* 内容区域 */
+        .content-area {
+            padding-bottom: 80px;
+        }
+
+        /* 隐藏页面 */
+        .page {
+            display: none;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        /* 图表容器 */
+        .chart-container {
+            height: 300px;
+            background: oklch(99% 0.005 240);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-top: 16px;
+        }
+
+        .chart-placeholder {
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        /* 筛选器 */
+        .filter-bar {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 16px;
+            padding: 12px;
+            background: oklch(99% 0.005 240);
+            border-radius: 8px;
+        }
+
+        .filter-select {
+            padding: 8px 12px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: var(--surface);
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 导航栏 -->
+        <div class="navbar">
+            <div class="navbar-title">教师管理后台</div>
+            <div class="navbar-subtitle">学习动态监控</div>
+        </div>
+
+        <!-- 统计概览 -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-value">4</div>
+                <div class="stat-label">学习小组</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">20</div>
+                <div class="stat-label">学生总数</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">12</div>
+                <div class="stat-label">当前周数</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">85%</div>
+                <div class="stat-label">整体完成率</div>
+            </div>
+        </div>
+
+        <!-- 底部导航 -->
+        <div class="bottom-nav">
+            <div class="nav-item active" data-page="overview">
+                <div class="nav-icon">📊</div>
+                <div class="nav-label">数据概览</div>
+            </div>
+            <div class="nav-item" data-page="groups">
+                <div class="nav-icon">👥</div>
+                <div class="nav-label">小组管理</div>
+            </div>
+            <div class="nav-item" data-page="records">
+                <div class="nav-icon">📝</div>
+                <div class="nav-label">记录审核</div>
+            </div>
+            <div class="nav-item" data-page="export">
+                <div class="nav-icon">📈</div>
+                <div class="nav-label">数据导出</div>
+            </div>
+        </div>
+
+        <!-- 内容区域 -->
+        <div class="content-area">
+            <!-- 数据概览页面 -->
+            <div class="page active" id="overview">
+                <div class="main-content">
+                    <div class="card">
+                        <div class="card-title">本周小组排名</div>
+                        <div class="group-list">
+                            <div class="group-item">
+                                <div class="group-header">
+                                    <div class="group-name">第一小组</div>
+                                    <div class="group-rank">第1名</div>
+                                </div>
+                                <div class="group-stats">
+                                    <div class="group-stat">
+                                        <div class="group-stat-value">85.6</div>
+                                        <div class="group-stat-label">平均分</div>
+                                    </div>
+                                    <div class="group-stat">
+                                        <div class="group-stat-value">95%</div>
+                                        <div class="group-stat-label">完成率</div>
+                                    </div>
+                                    <div class="group-stat">
+                                        <div class="group-stat-value">5</div>
+                                        <div class="group-stat-label">成员数</div>
+                                    </div>
+                                </div>
+                                <div class="group-members">
+                                    <div class="members-list">
+                                        <span class="member-tag">张小明</span>
+                                        <span class="member-tag">李小红</span>
+                                        <span class="member-tag">王小华</span>
+                                        <span class="member-tag">刘小东</span>
+                                        <span class="member-tag">陈小美</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">整体趋势分析</div>
+                        <div class="chart-container">
+                            <div class="chart-placeholder">📊 班级整体成绩趋势图 (ECharts集成)</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 小组管理页面 -->
+            <div class="page" id="groups">
+                <div class="main-content">
+                    <div class="card">
+                        <div class="card-title">
+                            小组管理
+                            <button class="action-btn" onclick="alert('添加新小组功能')">+ 添加小组</button>
+                        </div>
+                        <div class="group-list">
+                            <div class="group-item">
+                                <div class="group-header">
+                                    <div class="group-name">第一小组</div>
+                                    <div class="group-rank">第1名</div>
+                                </div>
+                                <div class="group-stats">
+                                    <div class="group-stat">
+                                        <div class="group-stat-value">85.6</div>
+                                        <div class="group-stat-label">本周平均分</div>
+                                    </div>
+                                    <div class="group-stat">
+                                        <div class="group-stat-value">95%</div>
+                                        <div class="group-stat-label">完成率</div>
+                                    </div>
+                                    <div class="group-stat">
+                                        <div class="group-stat-value">1285</div>
+                                        <div class="group-stat-label">累计积分</div>
+                                    </div>
+                                </div>
+                                <div class="group-members">
+                                    <div class="members-list">
+                                        <span class="member-tag">张小明</span>
+                                        <span class="member-tag">李小红</span>
+                                        <span class="member-tag">王小华</span>
+                                        <span class="member-tag">刘小东</span>
+                                        <span class="member-tag">陈小美</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="group-item">
+                                <div class="group-header">
+                                    <div class="group-name">第二小组</div>
+                                    <div class="group-rank">第2名</div>
+                                </div>
+                                <div class="group-stats">
+                                    <div class="group-stat">
+                                        <div class="group-stat-value">82.3</div>
+                                        <div class="group-stat-label">本周平均分</div>
+                                    </div>
+                                    <div class="group-stat">
+                                        <div class="group-stat-value">88%</div>
+                                        <div class="group-stat-label">完成率</div>
+                                    </div>
+                                    <div class="group-stat">
+                                        <div class="group-stat-value">1243</div>
+                                        <div class="group-stat-label">累计积分</div>
+                                    </div>
+                                </div>
+                                <div class="group-members">
+                                    <div class="members-list">
+                                        <span class="member-tag">赵小刚</span>
+                                        <span class="member-tag">孙小丽</span>
+                                        <span class="member-tag">周小军</span>
+                                        <span class="member-tag">吴小燕</span>
+                                        <span class="member-tag">郑小强</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="group-item">
+                                <div class="group-header">
+                                    <div class="group-name">第三小组</div>
+                                    <div class="group-rank">第3名</div>
+                                </div>
+                                <div class="group-stats">
+                                    <div class="group-stat">
+                                        <div class="group-stat-value">79.8</div>
+                                        <div class="group-stat-label">本周平均分</div>
+                                    </div>
+                                    <div class="group-stat">
+                                        <div class="group-stat-value">82%</div>
+                                        <div class="group-stat-label">完成率</div>
+                                    </div>
+                                    <div class="group-stat">
+                                        <div class="group-stat-value">1198</div>
+                                        <div class="group-stat-label">累计积分</div>
+                                    </div>
+                                </div>
+                                <div class="group-members">
+                                    <div class="members-list">
+                                        <span class="member-tag">马小云</span>
+                                        <span class="member-tag">朱小明</span>
+                                        <span class="member-tag">胡小红</span>
+                                        <span class="member-tag">林小华</span>
+                                        <span class="member-tag">何小东</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="group-item">
+                                <div class="group-header">
+                                    <div class="group-name">第四小组</div>
+                                    <div class="group-rank">第4名</div>
+                                </div>
+                                <div class="group-stats">
+                                    <div class="group-stat">
+                                        <div class="group-stat-value">76.2</div>
+                                        <div class="group-stat-label">本周平均分</div>
+                                    </div>
+                                    <div class="group-stat">
+                                        <div class="group-stat-value">75%</div>
+                                        <div class="group-stat-label">完成率</div>
+                                    </div>
+                                    <div class="group-stat">
+                                        <div class="group-stat-value">1156</div>
+                                        <div class="group-stat-label">累计积分</div>
+                                    </div>
+                                </div>
+                                <div class="group-members">
+                                    <div class="members-list">
+                                        <span class="member-tag">黄小美</span>
+                                        <span class="member-tag">邓小军</span>
+                                        <span class="member-tag">罗小丽</span>
+                                        <span class="member-tag">宋小强</span>
+                                        <span class="member-tag">谢小云</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 记录审核页面 -->
+            <div class="page" id="records">
+                <div class="main-content">
+                    <div class="filter-bar">
+                        <select class="filter-select">
+                            <option>全部小组</option>
+                            <option>第一小组</option>
+                            <option>第二小组</option>
+                            <option>第三小组</option>
+                            <option>第四小组</option>
+                        </select>
+                        <select class="filter-select">
+                            <option>全部状态</option>
+                            <option>待审核</option>
+                            <option>已通过</option>
+                            <option>已拒绝</option>
+                        </select>
+                        <select class="filter-select">
+                            <option>第12周</option>
+                            <option>第11周</option>
+                            <option>第10周</option>
+                        </select>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">待审核记录</div>
+                        <div class="record-list">
+                            <div class="record-item">
+                                <div class="record-header">
+                                    <div class="student-name">张小明 (第一小组)</div>
+                                    <div class="record-status status-pending">待审核</div>
+                                </div>
+                                <div class="record-content">
+                                    本周完成了数学第三章的学习，重点掌握了二次函数的性质和应用。通过练习题巩固了相关知识点，遇到的主要问题是参数变化对函数图像的影响。
+                                </div>
+                                <div class="record-actions">
+                                    <button class="action-btn approve" onclick="alert('审核通过')">通过</button>
+                                    <button class="action-btn reject" onclick="alert('审核拒绝')">拒绝</button>
+                                    <button class="action-btn" onclick="alert('查看详情')">查看详情</button>
+                                </div>
+                            </div>
+
+                            <div class="record-item">
+                                <div class="record-header">
+                                    <div class="student-name">李小红 (第一小组)</div>
+                                    <div class="record-status status-pending">待审核</div>
+                                </div>
+                                <div class="record-content">
+                                    英语阅读理解能力有所提升，本周重点练习了长难句分析。词汇量增加了50个新单词，语法方面重点复习了虚拟语气。
+                                </div>
+                                <div class="record-actions">
+                                    <button class="action-btn approve" onclick="alert('审核通过')">通过</button>
+                                    <button class="action-btn reject" onclick="alert('审核拒绝')">拒绝</button>
+                                    <button class="action-btn" onclick="alert('查看详情')">查看详情</button>
+                                </div>
+                            </div>
+
+                            <div class="record-item">
+                                <div class="record-header">
+                                    <div class="student-name">赵小刚 (第二小组)</div>
+                                    <div class="record-status status-approved">已通过</div>
+                                </div>
+                                <div class="record-content">
+                                    物理力学部分学习进展良好，牛顿定律的应用掌握得比较扎实。实验操作能力

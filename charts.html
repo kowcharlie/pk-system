@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>数据可视化 - 学习动态监控</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        :root {
+            --bg: oklch(98% 0.005 250);
+            --surface: oklch(100% 0 0);
+            --fg: oklch(22% 0.02 240);
+            --muted: oklch(50% 0.018 240);
+            --border: oklch(90% 0.008 240);
+            --accent: oklch(58% 0.16 145);
+
+            --font-display: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', system-ui, sans-serif;
+            --font-body: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', system-ui, sans-serif;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: var(--font-body);
+            background: var(--bg);
+            color: var(--fg);
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 768px;
+            margin: 0 auto;
+            background: var(--surface);
+            min-height: 100vh;
+        }
+
+        .navbar {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 16px 20px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .navbar-title {
+            font-family: var(--font-display);
+            font-size: 20px;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        .main-content {
+            padding: 20px;
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .card-title {
+            font-family: var(--font-display);
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 16px;
+        }
+
+        .chart-container {
+            width: 100%;
+            height: 300px;
+            margin-bottom: 16px;
+        }
+
+        .tabs {
+            display: flex;
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 20px;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 16px 8px;
+            text-align: center;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--muted);
+            border-bottom: 2px solid transparent;
+            cursor: pointer;
+        }
+
+        .tab.active {
+            color: var(--accent);
+            border-bottom-color: var(--accent);
+        }
+
+        .filter-section {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            padding: 8px 16px;
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            background: var(--surface);
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .filter-btn.active {
+            background: var(--accent);
+            color: white;
+            border-color: var(--accent);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .stat-item {
+            background: oklch(99% 0.005 240);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 16px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 600;
+            color: var(--accent);
+            margin-bottom: 4px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: var(--muted);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="navbar">
+            <div class="navbar-title">数据可视化分析</div>
+        </div>
+
+        <div class="main-content">
+            <div class="tabs">
+                <div class="tab active">小组趋势</div>
+                <div class="tab">个人分析</div>
+                <div class="tab">班级对比</div>
+            </div>
+
+            <div class="filter-section">
+                <button class="filter-btn active">本周</button>
+                <button class="filter-btn">本月</button>
+                <button class="filter-btn">本学期</button>
+            </div>
+
+            <!-- 关键指标 -->
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <div class="stat-value">85.6</div>
+                    <div class="stat-label">班级平均分</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">88%</div>
+                    <div class="stat-label">整体完成率</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">12</div>
+                    <div class="stat-label">当前周数</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">+5.2</div>
+                    <div class="stat-label">本周提升</div>
+                </div>
+            </div>
+
+            <!-- 小组PK趋势图 -->
+            <div class="card">
+                <div class="card-title">小组PK趋势图</div>
+                <div id="pk-trend-chart" class="chart-container"></div>
+            </div>
+
+            <!-- 成绩分布图 -->
+            <div class="card">
+                <div class="card-title">成绩分布统计</div>
+                <div id="score-distribution-chart" class="chart-container"></div>
+            </div>
+
+            <!-- 完成率雷达图 -->
+            <div class="card">
+                <div class="card-title">小组完成率对比</div>
+                <div id="completion-radar-chart" class="chart-container"></div>
+            </div>
+
+            <!-- 个人成绩趋势 -->
+            <div class="card">
+                <div class="card-title">个人成绩趋势分析</div>
+                <div class="filter-section">
+                    <button class="filter-btn active">张小明</button>
+                    <button class="filter-btn">李小红</button>
+                    <button class="filter-btn">王小华</button>
+                    <button class="filter-btn">刘小东</button>
+                </div>
+                <div id="personal-trend-chart" class="chart-container"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 初始化图表
+        function initCharts() {
+            // 小组PK趋势图
+            const pkTrendChart = echarts.init(document.getElementById('pk-trend-chart'));
+            const pkTrendOption = {
+                tooltip: {
+                    trigger: 'axis',
+                    backgroundColor: 'rgba(255, 255, 255, 0.95)',
+                    borderColor: 'var(--border)',
+                    borderWidth: 1,
+                    textStyle: {
+                        color: 'var(--fg)'
+                    }
+                },
+                legend: {
+                    data: ['第一小组', '第二小组', '第三小组', '第四小组'],
+                    bottom: 0
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '15%',
+                    top: '10%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    boundaryGap: false,
+                    data: ['第8周', '第9周', '第10周', '第11周', '第12周'],
+                    axisLine: {
+                        lineStyle: {
+                            color: 'var(--border)'
+                        }
+                    },
+                    axisLabel: {
+                        color: 'var(--muted)'
+                    }
+                },
+                yAxis: {
+                    type: 'value',
+                    axisLine: {
+                        lineStyle: {
+                            color: 'var(--border)'
+                        }
+                    },
+                    axisLabel: {
+                        color: 'var(--muted)'
+                    },
+                    splitLine: {
+                        lineStyle: {
+                            color: 'var(--border)',
+                            opacity: 0.3
+                        }
+                    }
+                },
+                series: [
+                    {
+                        name: '第一小组',
+                        type: 'line',
+                        data: [78.5, 80.2, 82.1, 83.8, 85.6],
+                        smooth: true,
+                        lineStyle: {
+                            color: 'var(--accent)',
+                            width: 3
+                        },
+                        itemStyle: {
+                            color: 'var(--accent)'
+                        }
+                    },
+                    {
+                        name: '第二小组',
+                        type: 'line',
+                        data: [75.2, 77.8, 79.5, 81.1, 82.3],
+                        smooth: true,
+                        lineStyle: {
+                            color: '#FF6B6B',
+                            width: 2
+                        },
+                        itemStyle: {
+                            color: '#FF6B6B'
+                        }
+                    },
+                    {
+                        name: '第三小组',
+                        type: 'line',
+                        data: [72.8, 74.5, 76.2, 78.1, 79.8],
+                        smooth: true,
+                        lineStyle: {
+                            color: '#4ECDC4',
+                            width: 2
+                        },
+                        itemStyle: {
+                            color: '#4ECDC4'
+                        }
+                    },
+                    {
+                        name: '第四小组',
+                        type: 'line',
+                        data: [70.5, 72.1, 73.8, 75.2, 76.2],
+                        smooth: true,
+                        lineStyle: {
+                            color: '#45B7D1',
+                            width: 2
+                        },
+                        itemStyle: {
+                            color: '#45B7D1'
+                        }
+                    }
+                ]
+            };
+            pkTrendChart.setOption(pkTrendOption);
+
+            // 成绩分布图
+            const scoreDistributionChart = echarts.init(document.getElementById('score-distribution-chart'));
+            const scoreDistributionOption = {
+                tooltip: {
+                    trigger: 'item',
+                    formatter: '{a} <br/>{b}: {c} ({d}%)'
+                },
+                legend: {
+                    orient: 'vertical',
+                    left: 'left',
+                    textStyle: {
+                        color: 'var(--fg)'
+                    }
+                },
+                series: [
+                    {
+                        name: '成绩分布',
+                        type: 'pie',
+                        radius: ['40%', '70%'],
+                        avoidLabelOverlap: false,
+                        itemStyle: {
+                            borderRadius: 10,
+                            borderColor: '#fff',
+                            borderWidth: 2
+                        },
+                        label: {
+                            show: false,
+                            position: 'center'
+                        },
+                        emphasis: {
+                            label: {
+                                show: true,
+                                fontSize: '16',
+                                fontWeight: 'bold'
+                            }
+                        },
+                        labelLine: {
+                            show: false
+                        },
+                        data: [
+                            { value: 3, name: '90-100分', itemStyle: { color: 'var(--accent)' } },
+                            { value: 8, name: '80-89分', itemStyle: { color: '#4ECDC4' } },
+                            { value: 6, name: '70-79分', itemStyle: { color: '#FFD93D' } },
+                            { value: 2, name: '60-69分', itemStyle: { color: '#FF6B6B' } },
+                            { value: 1, name: '60分以下', itemStyle: { color: '#B0B0B0' } }
+                        ]
+                    }
+                ]
+            };
+            scoreDistributionChart.setOption(scoreDistributionOption);
+
+            // 完成率雷达图
+            const completionRadarChart = echarts.init(document.getElementById('completion-radar-chart'));
+            const completionRadarOption = {
+                tooltip: {
+                    trigger: 'axis',
+                    backgroundColor: 'rgba(255, 255, 255, 0.95)'
+                },
+                radar: {
+                    indicator: [
+                        { name: '第8周', max: 100 },
+                        { name: '第9周', max: 100 },
+                        { name: '第10周', max: 100 },
+                        { name: '第11周', max: 100 },
+                        { name: '第12周', max: 100 }
+                    ],
+                    axisLine: {
+                        lineStyle: {
+                            color: 'var(--border)'
+                        }
+                    },
+                    splitLine: {
+                        lineStyle: {
+                            color: 'var(--border)',
+                            opacity: 0.3
+                        }
+                    }
+                },
+                series: [
+                    {
+                        name: '第一小组',
+                        type: 'radar',
+                        data: [
+                            {
+                                value: [95, 92, 98, 96, 95],
+                                name: '第一小组',
+                                lineStyle: {
+                                    color: 'var(--accent)'
+                                },
+                                areaStyle: {
+                                    color: 'rgba(90, 180, 160, 0.2)'
+                                }
+                            }
+                        ]
+                    },
+                    {
+                        name: '第二小组',
+                        type: 'radar',
+                        data: [
+                            {
+                                value: [88, 85, 90, 89, 88],
+                                name: '第二小组',
+                                lineStyle: {
+                                    color: '#FF6B6B'
+                                },
+                                areaStyle: {
+                                    color: 'rgba(255, 107, 107, 0.2)'
+                                }
+                            }
+                        ]
+                    },
+                    {
+                        name: '第三小组',
+                        type: 'radar',
+                        data: [
+                            {
+                                value: [82, 78, 85, 84, 82],
+                                name: '第三小组',
+                                lineStyle: {
+                                    color: '#4ECDC4'
+                                },
+                                areaStyle: {
+                                    color: 'rgba(78, 205, 196, 0.2)'
+                                }
+                            }
+                        ]
+                    },
+                    {
+                        name: '第四小组',
+                        type: 'radar',
+                        data: [
+                            {
+                                value: [75, 72, 78, 76, 75],
+                                name: '第四小组',
+                                lineStyle: {
+                                    color: '#45B7D1'
+                                },
+                                areaStyle: {
+                                    color: 'rgba(69, 183, 209, 0.2)'
+                                }
+                            }
+                        ]
+                    }
+                ]
+            };
+            completionRadarChart.setOption(completionRadarOption);
+
+            // 个人成绩趋势图
+            const personalTrendChart = echarts.init(document.getElementById('personal-trend-chart'));
+            const personalTrendOption = {
+                tooltip: {
+                    trigger: 'axis',
+                    backgroundColor: 'rgba(255, 255, 255, 0.95)'
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '3%',
+                    top: '10%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    boundaryGap: false,
+                    data: ['第8周', '第9周', '第10周', '第11周', '第12周'],
+                    axisLine: {
+                        lineStyle: {
+                            color: 'var(--border)'
+                        }
+                    },
+                    axisLabel: {
+                        color: 'var(--muted)'
+                    }
+                },
+                yAxis: {
+                    type: 'value',
+                    axisLine: {
+                        lineStyle: {
+                            color: 'var(--border)'
+                        }
+                    },
+                    axisLabel: {
+                        color: 'var(--muted)'
+                    },
+                    splitLine: {
+                        lineStyle: {
+                            color: 'var(--border)',
+                            opacity: 0.3
+                        }
+                    }
+                },
+                series: [
+                    {
+                        name: '考试成绩',
+                        type: 'line',
+                        data: [82, 85, 88, 90, 92],
+                        smooth: true,
+                        lineStyle: {
+                            color: 'var(--accent)',
+                            width: 3
+                        },
+                        itemStyle: {
+                            color: 'var(--accent)'
+                        },
+                        areaStyle: {
+                            color: 'rgba(90, 180, 160, 0.1)'
+                        }
+                    },
+                    {
+                        name: '班级平均',
+                        type: 'line',
+                        data: [78.5, 80.2, 82.1, 83.8, 85.6],
+                        smooth: true,
+                        lineStyle: {
+                            color: 'var(--muted)',
+                            width: 2,
+                            type: 'dashed'
+                        }
+                    }
+                ]
+            };
+            personalTrendChart.setOption(personalTrendOption);
+
+            // 响应式处理
+            window.addEventListener('resize', function() {
+                pkTrendChart.resize();
+                scoreDistributionChart.resize();
+                completionRadarChart.resize();
+                personalTrendChart.resize();
+            });
+        }
+
+        // 标签页切换
+        const tabs = document.querySelectorAll('.tab');
+        tabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                tabs.forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+            });
+        });
+
+        // 筛选按钮
+        const filterBtns = document.querySelectorAll('.filter-btn');
+        filterBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const parent = btn.parentElement;
+                parent.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+            });
+        });
+
+        // 页面加载完成后初始化图表
+        document.addEventListener('DOMContentLoaded', function() {
+            initCharts();
+        });
+    </script>
+</body>
+</html>

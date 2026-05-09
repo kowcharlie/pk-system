@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "kind": "html",
+  "title": "教师管理后台原型",
+  "entry": "teacher-admin.html",
+  "renderer": "html",
+  "status": "complete",
+  "exports": [
+    "html",
+    "pdf",
+    "zip"
+  ],
+  "createdAt": "2026-05-07T15:22:13.159Z",
+  "updatedAt": "2026-05-07T15:22:13.216Z",
+  "sourceSkillId": "blog-post",
+  "metadata": {
+    "identifier": "teacher-admin",
+    "artifactType": "text/html",
+    "inferred": false
+  }
+}

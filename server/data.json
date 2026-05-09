@@ -1,0 +1,432 @@
+{
+  "accounts": [
+    {
+      "id": "teacher",
+      "username": "teacher",
+      "password": "123456",
+      "role": "teacher",
+      "name": "王老师"
+    },
+    {
+      "id": "s1",
+      "username": "zhangxm",
+      "password": "123456",
+      "role": "student",
+      "name": "张小明",
+      "groupId": "g1"
+    },
+    {
+      "id": "s2",
+      "username": "lixh",
+      "password": "123456",
+      "role": "student",
+      "name": "李小红",
+      "groupId": "g1"
+    },
+    {
+      "id": "s3",
+      "username": "wangxh",
+      "password": "123456",
+      "role": "student",
+      "name": "王小华",
+      "groupId": "g1"
+    },
+    {
+      "id": "s6",
+      "username": "zhaoxg",
+      "password": "123456",
+      "role": "student",
+      "name": "赵小刚",
+      "groupId": "g2"
+    },
+    {
+      "id": "s1778247235845",
+      "username": "testuser99",
+      "password": "123456",
+      "role": "student",
+      "name": "测试用户",
+      "groupId": ""
+    },
+    {
+      "id": "s1778247481982",
+      "username": "teststudent",
+      "password": "123456",
+      "role": "student",
+      "name": "测试生",
+      "groupId": ""
+    },
+    {
+      "id": "t1778247755603",
+      "username": "Charlie",
+      "password": "123456",
+      "role": "teacher",
+      "name": "CharlieKow",
+      "groupId": ""
+    },
+    {
+      "id": "s1778247848092",
+      "username": "郭小东",
+      "password": "654321",
+      "role": "student",
+      "name": "郭小东",
+      "groupId": ""
+    }
+  ],
+  "classes": [
+    {
+      "id": "c1",
+      "name": "初二(7)班"
+    },
+    {
+      "id": "c2",
+      "name": "初二（8）班"
+    }
+  ],
+  "groups": [
+    {
+      "id": "g1",
+      "name": "第一小组",
+      "classId": "c1",
+      "members": [
+        {
+          "id": "s1",
+          "name": "张小明",
+          "score": 92,
+          "role": "组长"
+        },
+        {
+          "id": "s2",
+          "name": "李小红",
+          "score": 88,
+          "role": "组员"
+        },
+        {
+          "id": "s3",
+          "name": "王小华",
+          "score": 85,
+          "role": "组员"
+        },
+        {
+          "id": "s4",
+          "name": "刘小东",
+          "score": 80,
+          "role": "组员"
+        },
+        {
+          "id": "s5",
+          "name": "陈小美",
+          "score": 83,
+          "role": "组员"
+        }
+      ]
+    },
+    {
+      "id": "g2",
+      "name": "第二小组",
+      "classId": "c1",
+      "members": [
+        {
+          "id": "s6",
+          "name": "赵小刚",
+          "score": 86,
+          "role": "组长"
+        },
+        {
+          "id": "s7",
+          "name": "孙小丽",
+          "score": 84,
+          "role": "组员"
+        },
+        {
+          "id": "s8",
+          "name": "周小军",
+          "score": 79,
+          "role": "组员"
+        },
+        {
+          "id": "s9",
+          "name": "吴小燕",
+          "score": 81,
+          "role": "组员"
+        },
+        {
+          "id": "s10",
+          "name": "郑小强",
+          "score": 82,
+          "role": "组员"
+        }
+      ]
+    },
+    {
+      "id": "g3",
+      "name": "第三小组",
+      "classId": "c1",
+      "members": [
+        {
+          "id": "s11",
+          "name": "马小云",
+          "score": 82,
+          "role": "组长"
+        },
+        {
+          "id": "s12",
+          "name": "朱小明",
+          "score": 78,
+          "role": "组员"
+        },
+        {
+          "id": "s13",
+          "name": "胡小红",
+          "score": 80,
+          "role": "组员"
+        },
+        {
+          "id": "s14",
+          "name": "林小华",
+          "score": 77,
+          "role": "组员"
+        },
+        {
+          "id": "s15",
+          "name": "何小东",
+          "score": 82,
+          "role": "组员"
+        }
+      ]
+    },
+    {
+      "id": "g4",
+      "name": "第四小组",
+      "classId": "c2",
+      "members": [
+        {
+          "id": "s16",
+          "name": "黄小美",
+          "score": 78,
+          "role": "组长"
+        },
+        {
+          "id": "s17",
+          "name": "邓小军",
+          "score": 74,
+          "role": "组员"
+        },
+        {
+          "id": "s18",
+          "name": "罗小丽",
+          "score": 76,
+          "role": "组员"
+        },
+        {
+          "id": "s19",
+          "name": "宋小强",
+          "score": 75,
+          "role": "组员"
+        },
+        {
+          "id": "s20",
+          "name": "谢小云",
+          "score": 78,
+          "role": "组员"
+        }
+      ]
+    },
+    {
+      "id": "g5",
+      "name": "第五小组",
+      "classId": "c2",
+      "members": [
+        {
+          "id": "s21",
+          "name": "韩小磊",
+          "score": 76,
+          "role": "组长"
+        },
+        {
+          "id": "s22",
+          "name": "唐小芳",
+          "score": 72,
+          "role": "组员"
+        },
+        {
+          "id": "s23",
+          "name": "冯小杰",
+          "score": 74,
+          "role": "组员"
+        },
+        {
+          "id": "s24",
+          "name": "曹小静",
+          "score": 70,
+          "role": "组员"
+        },
+        {
+          "id": "s25",
+          "name": "许小辉",
+          "score": 73,
+          "role": "组员"
+        }
+      ]
+    }
+  ],
+  "records": [
+    {
+      "id": "r1",
+      "studentId": "s1",
+      "studentName": "张小明",
+      "groupId": "g1",
+      "week": 12,
+      "content": "本周完成了数学第三章的学习，重点掌握了二次函数的性质和应用。通过练习题巩固了相关知识点，遇到的主要问题是参数变化对函数图像的影响。",
+      "score": 92,
+      "status": "approved",
+      "createdAt": "2026-05-05T10:30:00"
+    },
+    {
+      "id": "r2",
+      "studentId": "s2",
+      "studentName": "李小红",
+      "groupId": "g1",
+      "week": 12,
+      "content": "英语阅读理解能力有所提升，本周重点练习了长难句分析。词汇量增加了50个新单词，语法方面重点复习了虚拟语气。",
+      "score": 88,
+      "status": "approved",
+      "createdAt": "2026-05-05T14:20:00"
+    },
+    {
+      "id": "r3",
+      "studentId": "s6",
+      "studentName": "赵小刚",
+      "groupId": "g2",
+      "week": 12,
+      "content": "物理力学部分学习进展良好，牛顿定律的应用掌握得比较扎实。实验操作能力有所提升，完成了三个实验报告。",
+      "score": 86,
+      "status": "approved",
+      "reviewNote": "继续保持，实验报告写得很详细",
+      "createdAt": "2026-05-04T09:15:00"
+    },
+    {
+      "id": "r4",
+      "studentId": "s11",
+      "studentName": "马小云",
+      "groupId": "g3",
+      "week": 12,
+      "content": "化学有机化学部分开始学习，烷烃命名规则已掌握。通过做习题发现反应方程式书写还有待加强。",
+      "score": 82,
+      "status": "approved",
+      "reviewNote": "反应方程式需要多练习",
+      "createdAt": "2026-05-04T16:40:00"
+    },
+    {
+      "id": "r5",
+      "studentId": "s16",
+      "studentName": "黄小美",
+      "groupId": "g4",
+      "week": 11,
+      "content": "历史中国古代史部分学习完成，重点掌握了唐宋元明清的政治制度变迁。做了两套模拟题，正确率在80%左右。",
+      "score": 78,
+      "status": "approved",
+      "reviewNote": "选择题正确率还可以提高",
+      "createdAt": "2026-04-28T11:00:00"
+    },
+    {
+      "id": "r6",
+      "studentId": "s3",
+      "studentName": "王小华",
+      "groupId": "g1",
+      "week": 11,
+      "content": "语文古诗词鉴赏能力有提升，本周重点学习了杜甫和苏轼的作品。作文练习了议论文写作，主题是科技与人文。",
+      "score": 85,
+      "status": "approved",
+      "createdAt": "2026-04-27T15:30:00"
+    },
+    {
+      "id": "r7",
+      "studentId": "s1",
+      "studentName": "张小明",
+      "groupId": "g1",
+      "week": 11,
+      "content": "数学概率统计章节学习完毕，排列组合问题掌握较好。大题中条件概率的题目还需要多加练习。",
+      "score": 90,
+      "status": "approved",
+      "createdAt": "2026-04-27T10:00:00"
+    },
+    {
+      "id": "r8",
+      "studentId": "s6",
+      "studentName": "赵小刚",
+      "groupId": "g2",
+      "week": 11,
+      "content": "物理电磁学部分完成了基础概念学习，库仑定律和高斯定理理解到位。计算题还需要更多练习。",
+      "score": 84,
+      "status": "approved",
+      "createdAt": "2026-04-26T14:00:00"
+    },
+    {
+      "id": "r9",
+      "studentId": "s21",
+      "studentName": "韩小磊",
+      "groupId": "g5",
+      "week": 12,
+      "content": "生物遗传学部分学习进展顺利，孟德尔定律掌握扎实。基因自由组合定律的应用还需要加强。",
+      "score": 76,
+      "status": "approved",
+      "createdAt": "2026-05-05T11:20:00"
+    },
+    {
+      "id": "r10",
+      "studentId": "s22",
+      "studentName": "唐小芳",
+      "groupId": "g5",
+      "week": 11,
+      "content": "地理人文地理部分学习完成，重点掌握了城市化和工业化对地理环境的影响。区域分析方法有所提升。",
+      "score": 72,
+      "status": "approved",
+      "reviewNote": "区域分析可以更深入一些",
+      "createdAt": "2026-04-28T09:30:00"
+    }
+  ],
+  "weeklyTrends": {
+    "g1": {
+      "8": 78.5,
+      "9": 80.2,
+      "10": 82.1,
+      "11": 83.8,
+      "12": 85.6
+    },
+    "g2": {
+      "8": 75.2,
+      "9": 77.8,
+      "10": 79.5,
+      "11": 81.1,
+      "12": 82.3
+    },
+    "g3": {
+      "8": 72.8,
+      "9": 74.5,
+      "10": 76.2,
+      "11": 78.1,
+      "12": 79.8
+    },
+    "g4": {
+      "8": 70.5,
+      "9": 72.1,
+      "10": 73.8,
+      "11": 75.2,
+      "12": 76.2
+    },
+    "g5": {
+      "8": 68.3,
+      "9": 70,
+      "10": 71.5,
+      "11": 72.8,
+      "12": 73
+    }
+  },
+  "currentWeek": 12,
+  "currentUser": {
+    "id": "teacher",
+    "name": "王老师",
+    "role": "teacher",
+    "groupId": ""
+  }
+}

@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>学习动态监控 - 完整原型</title>
+    <style>
+        :root {
+            --bg: oklch(98% 0.005 250);
+            --surface: oklch(100% 0 0);
+            --fg: oklch(22% 0.02 240);
+            --muted: oklch(50% 0.018 240);
+            --border: oklch(90% 0.008 240);
+            --accent: oklch(58% 0.16 145);
+            --success: oklch(60% 0.18 140);
+            --warning: oklch(65% 0.2 60);
+
+            --font-display: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', system-ui, sans-serif;
+            --font-body: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', system-ui, sans-serif;
+            --font-mono: 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: var(--font-body);
+            background: var(--bg);
+            color: var(--fg);
+            line-height: 1.6;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 430px;
+            margin: 0 auto;
+            background: var(--surface);
+            min-height: 100vh;
+            position: relative;
+        }
+
+        /* 状态栏 */
+        .status-bar {
+            height: 44px;
+            background: var(--surface);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        /* 导航栏 */
+        .navbar {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 16px 20px;
+            position: sticky;
+            top: 44px;
+            z-index: 100;
+        }
+
+        .navbar-title {
+            font-family: var(--font-display);
+            font-size: 18px;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        /* 主要内容区域 */
+        .main-content {
+            padding: 20px;
+            padding-bottom: 100px;
+        }
+
+        /* 卡片样式 */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        .card-title {
+            font-family: var(--font-display);
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 16px;
+        }
+
+        /* PK排行榜 */
+        .pk-ranking {
+            background: linear-gradient(135deg, var(--accent) 0%, oklch(48% 0.16 145) 100%);
+            color: white;
+            border: none;
+        }
+
+        .ranking-item {
+            display: flex;
+            align-items: center;
+            padding: 16px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.15);
+        }
+
+        .ranking-item:last-child {
+            border-bottom: none;
+        }
+
+        .rank-number {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.25);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 16px;
+            margin-right: 16px;
+            flex-shrink: 0;
+        }
+
+        .rank-number.top {
+            background: rgba(255,255,255,0.35);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+
+        .group-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .group-name {
+            font-weight: 600;
+            font-size: 16px;
+            margin-bottom: 4px;
+        }
+
+        .group-stats {
+            font-size: 13px;
+            opacity: 0.9;
+        }
+
+        .group-score {
+            font-family: var(--font-mono);
+            font-weight: 700;
+            font-size: 18px;
+            margin-left: 12px;
+        }
+
+        /* 快捷操作 */
+        .quick-actions {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        .action-btn {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px 16px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .action-btn:active {
+            transform: scale(0.96);
+            background: oklch(99% 0.005 145);
+        }
+
+        .action-icon {
+            font-size: 28px;
+            margin-bottom: 12px;
+            display: block;
+        }
+
+        .action-title {
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        /* 本周数据 */
+        .week-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 16px;
+            background: oklch(99% 0.005 240);
+            border-radius: 12px;
+        }
+
+        .stat-value {
+            font-family: var(--font-mono);
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--accent);
+            margin-bottom: 4px;
+        }
+
+        .stat-label {
+            font-size: 13px;
+            color: var(--muted);
+            font-weight: 500;
+        }
+
+        /* 表单样式 */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 15px;
+            font-weight: 500;
+            margin-bottom: 8px;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 14px 16px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            font-size: 16px;
+            font-family: var(--font-body);
+            background: var(--surface);
+            transition: border-color 0.2s;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px oklch(58% 0.16 145 / 0.1);
+        }
+
+        .form-textarea {
+            height: 120px;
+            resize: vertical;
+            line-height: 1.5;
+        }
+
+        .submit-btn {
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            padding: 16px 24px;
+            font-size: 16px;
+            font-weight: 600;
+            width: 100%;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .submit-btn:active {
+            transform: scale(0.98);
+            background: oklch(52% 0.16 145);
+        }
+
+        /* 个人中心 */
+        .profile-header {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .avatar {
+            width: 88px;
+            height: 88px;
+            border-radius: 50%;
+            background: var(--accent);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 36px;
+            font-weight: 600;
+            margin: 0 auto 16px;
+            box-shadow: 0 4px 12px oklch(58% 0.16 145 / 0.3);
+        }
+
+        .profile-name {
+            font-size: 22px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .profile-role {
+            color: var(--muted);
+            font-size: 15px;
+            font-weight: 500;
+        }
+
+        .menu-list {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            overflow: hidden;
+        }
+
+        .menu-item {
+            display: flex;
+            align-items: center;
+            padding: 18px 20px;
+            border-bottom: 1px solid var(--border);
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .menu-item:last-child {
+            border-bottom: none;
+        }
+
+        .menu-item:active {
+            background: oklch(99% 0.005 240);
+        }
+
+        .menu-icon {
+            margin-right: 16px;
+            font-size: 22px;
+            width: 24px;
+            text-align: center;
+        }
+
+        .menu-title {
+            flex: 1;
+            font-size: 16px;
+            font-weight: 500;
+        }
+
+        .menu-arrow {
+            color: var(--muted);
+            font-size: 18px;
+            font-weight: 300;
+        }
+
+        /* 底部导航 */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100%;
+            max-width: 430px;
+            background: var(--surface);
+            border-top: 1px solid var(--border);
+            display: flex;
+            z-index: 100;
+            padding-bottom: env(safe-area-inset-bottom);
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
+        }
+
+        .nav-item {
+            flex: 1;
+            padding: 12px 8px 16px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .nav-item.active {
+            color: var(--accent);
+        }
+
+        .nav-icon {
+            font-size: 22px;
+            margin-bottom: 4px;
+            display: block;
+        }
+
+        .nav-label {
+            font-size: 11px;
+            font-weight: 500;
+            opacity: 0.8;
+        }
+
+        .nav-item.active .nav-label {
+            opacity: 1;
+            font-weight: 600;
+        }
+
+        /* 页面管理 */
+        .page {
+            display: none;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        /* 标签页 */
+        .tabs {
+            display: flex;
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 20px;
+            border-radius: 12px 12px 0 0;
+            overflow: hidden;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 16px 8px;
+            text-align: center;
+            font-size: 15px;
+            font-weight: 500;
+            color: var(--muted);
+            border-bottom: 3px solid transparent;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .tab.active {
+            color: var(--accent);
+            border-bottom-color: var(--accent);
+            background: oklch(99% 0.005 145);
+        }
+
+        /* 图表容器 */
+        .chart-container {
+            height: 220px;
+            background: oklch(99% 0.005 240);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-top: 16px;
+            border: 1px solid var(--border);
+        }
+
+        .chart-placeholder {
+            color: var(--muted);
+            font-size: 15px;
+            text-align: center;
+        }
+
+        /* 浮动按钮 */
+        .fab {
+            position: fixed;
+            bottom: 100px;
+            right: 20px;
+            width: 56px;
+            height: 56px;
+            background: var(--accent);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 24px;
+            box-shadow: 0 4px 12px oklch(58% 0.16 145 / 0.4);
+            cursor: pointer;
+            z-index: 99;
+            transition: all 0.2s;
+        }
+
+        .fab:active {
+            transform: scale(0.9);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 状态栏 -->
+        <div class="status-bar">
+            <div>9:41</div>
+            <div>📶 📶 📶 📶 📶</div>
+        </div>
+
+        <!-- 导航栏 -->
+        <div class="navbar">
+            <div class="navbar-title">学习动态监控</div>
+        </div>
+
+        <!-- 底部导航 -->
+        <div class="bottom-nav">
+            <div class="nav-item active" data-page="home">
+                <div class="nav-icon">🏠</div>
+                <div class="nav-label">首页</div>
+            </div>
+            <div class="nav-item" data-page="record">
+                <div class="nav-icon">📝</div>
+                <div class="nav-label">记录</div>
+            </div>
+            <div class="nav-item" data-page="ranking">
+                <div class="nav-icon">🏆</div>
+                <div class="nav-label">排行</div>
+            </div>
+            <div class="nav-item" data-page="profile">
+                <div class="nav-icon">👤</div>
+                <div class="nav-label">我的</div>
+            </div>
+        </div>
+
+        <!-- 浮动按钮 -->
+        <div class="fab" onclick="alert('快速提交学习记录')">+</div>
+
+        <!-- 内容区域 -->
+        <div class="main-content">
+            <!-- 首页 -->
+            <div class="page active" id="home">
+                <!-- PK排行榜 -->
+                <div class="card pk-ranking">
+                    <div class="card-title" style="color: white;">🔥 本周小组PK榜</div>
+                    <div class="ranking-item">
+                        <div class="rank-number top">1</div>
+                        <div class="group-info">
+                            <div class="group-name">第一小组</div>
+                            <div class="group-stats">平均分: 85.6 | 完成率: 95%</div>
+                        </div>
+                        <div class="group-score">85.6</div>
+                    </div>
+                    <div class="ranking-item">
+                        <div class="rank-number top">2</div>
+                        <div class="group-info">
+                            <div class="group-name">第二小组</div>
+                            <div class="group-stats">平均分: 82.3 | 完成率: 88%</div>
+                        </div>
+                        <div class="group-score">82.3</div>
+                    </div>
+                    <div class="ranking-item">
+                        <div class="rank-number">3</div>
+                        <div class="group-info">
+                            <div class="group-name">第三小组</div>
+                            <div class="group-stats">平均分: 79.8 | 完成率: 82%</div>
+                        </div>
+                        <div class="group-score">79.8</div>
+                    </div>
+                    <div class="ranking-item">
+                        <div class="rank-number">4</div>
+                        <div class="group-info">
+                            <div class="group-name">第四小组</div>
+                            <div class="group-stats">平均分: 76.2 | 完成率: 75%</div>
+                        </div>
+                        <div class="group-score">76.2</div>
+                    </div>
+                </div>
+
+                <!-- 快捷操作 -->
+                <div class="card">
+                    <div class="card-title">⚡ 快捷操作</div>
+                    <div class="quick-actions">
+                        <div class="action-btn" onclick="switchPage('record')">
+                            <div class="action-icon">📝</div>
+                            <div class="action-title">提交记录</div>
+                        </div>
+                        <div class="action-btn" onclick="alert('查看成绩详情')">
+                            <div class="action-icon">📊</div>
+                            <div class="action-title">查看成绩</div>
+                        </div>
+                        <div class="action-btn" onclick="alert('小组详情')">
+                            <div class="action-icon">👥</div>
+                            <div class="action-title">小组详情</div>
+                        </div>
+                        <div class="action-btn" onclick="switchPage('ranking')">
+                            <div class="action-icon">📈</div>
+                            <div class="action-title">趋势分析</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 本周数据 -->
+                <div class="card">
+                    <div class="card-title">📊 本周数据</div>
+                    <div class="week-stats">
+                        <div class="stat-item">
+                            <div class="stat-value">85.6</div>
+                            <div class="stat-label">我的小组平均分</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">92%</div>
+                            <div class="stat-label">学习完成率</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 学习记录页面 -->
+            <div class="page" id="record">
+                <div class="card">
+                    <div class="card-title">📝 提交学习记录</div>
+                    <form id="record-form">
+                        <div class="form-group">
+                            <label class="form-label">学习内容</label>
+                            <textarea class="form-input form-textarea" placeholder="请详细描述本周学习的问题和解决方法..." required></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">周测成绩</label>
+                            <input type="number" class="form-input" placeholder="请输入周测成绩" min="0" max="100" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">附件上传</label>
+                            <input type="file" class="form-input" accept="image/*,.pdf,.doc,.docx">
+                        </div>
+                        <button type="submit" class="submit-btn">提交记录</button>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">📚 历史记录</div>
+                    <div class="menu-list">
+                        <div class="menu-item" onclick="alert('第12周学习记录详情')">
+                            <div class="menu-icon">📅</div>
+                            <div class="menu-title">第12周学习记录</div>
+                            <div class="menu-arrow">›</div>
+                        </div>
+                        <div class="menu-item" onclick="alert('第11周学习记录详情')">
+                            <div class="menu-icon">📅</div>
+                            <div class="menu-title">第11周学习记录</div>
+                            <div class="menu-arrow">›</div>
+                        </div>
+                        <div class="menu-item" onclick="alert('第10周学习记录详情')">
+                            <div class="menu-icon">📅</div>
+                            <div class="menu-title">第10周学习记录</div>
+                            <div class="menu-arrow">›</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 排行榜页面 -->
+            <div class="page" id="ranking">
+                <div class="tabs">
+                    <div class="tab active">小组排名</div>
+                    <div class="tab">个人排名</div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">🏆 小组PK排行榜</div>
+                    <div class="ranking-item">
+                        <div class="rank-number top">1</div>
+                        <div class="group-info">
+                            <div class="group-name">第一小组</div>
+                            <div class="group-stats">5名成员 | 累计积分: 1285</div>
+                        </div>
+                        <div class="group-score">1285</div>
+                    </div>
+                    <div class="ranking-item">
+                        <div class="rank-number top">2</div>
+                        <div class="group-info">
+                            <div class="group-name">第二小组</div>
+                            <div class="group-stats">5名成员 | 累计积分: 1243</div>
+                        </div>
+                        <div class="group-score">1243</div>
+                    </div>
+                    <div class="ranking-item">
+                        <div class="rank-number">3</div>
+                        <div class="group-info">
+                            <div class="group-name">第三小组</div>
+                            <div class="group-stats">5名成员 | 累计积分: 1198</div>
+                        </div>
+                        <div class="group-score">1198</div>
+                    </div>
+                    <div class="ranking-item">
+                        <div class="rank-number">4</div>
